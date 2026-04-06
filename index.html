@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Reken Pac-Man</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@700;900&display=swap');
+:root{--geel:#FFD700;--blauw:#0033AA;--db:#000033;--roze:#FF69B4;--groen:#00FF88;--rood:#FF3333;--cyaan:#00FFFF;--wit:#FFF;--som:#7B2FFF;}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{background:var(--db);color:var(--wit);font-family:'Nunito',sans-serif;min-height:100vh;overflow:hidden;user-select:none;}
+.scherm{display:none;position:fixed;inset:0;z-index:10;overflow-y:auto;}
+.scherm.actief{display:flex;flex-direction:column;align-items:center;justify-content:center;}
+#start-scherm{background:radial-gradient(ellipse at center,#000055,#000011);padding:20px;gap:10px;}
+.titel{font-family:'Press Start 2P',monospace;font-size:clamp(20px,5vw,36px);color:var(--geel);text-shadow:0 0 30px var(--geel),0 0 60px #ff8800;text-align:center;line-height:1.6;animation:gl 1.5s ease-in-out infinite alternate;}
+@keyframes gl{from{text-shadow:0 0 20px var(--geel),0 0 40px #f80;}to{text-shadow:0 0 50px var(--geel),0 0 100px #fc0;}}
+.sub{font-family:'Press Start 2P',monospace;font-size:clamp(7px,1.8vw,10px);color:var(--roze);text-align:center;}
+.pac-demo{font-size:52px;text-align:center;animation:m .4s ease-in-out infinite alternate;}
+@keyframes m{from{transform:scaleX(1);}to{transform:scaleX(.8);}}
+.speler-sect{background:rgba(255,255,255,.05);border:2px solid var(--geel);border-radius:12px;padding:16px;width:100%;max-width:400px;}
+.sp-rij{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.sp-rij label{color:var(--geel);font-family:'Press Start 2P',monospace;font-size:9px;width:68px;flex-shrink:0;}
+.naam-inp{flex:1;padding:10px 12px;background:rgba(255,255,255,.1);border:2px solid rgba(255,215,0,.4);border-radius:8px;color:#fff;font-size:15px;font-weight:700;}
+.naam-inp:focus{outline:none;border-color:var(--geel);}
+.naam-inp::placeholder{color:rgba(255,255,255,.3);}
+.add-btn{background:transparent;border:2px dashed rgba(255,255,255,.3);color:rgba(255,255,255,.5);padding:10px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;width:100%;transition:all .2s;}
+.add-btn:hover{border-color:var(--geel);color:var(--geel);}
+.niv-btns{display:flex;gap:8px;width:100%;max-width:400px;}
+.niv-btn{flex:1;padding:10px 4px;background:rgba(255,255,255,.05);border:2px solid rgba(255,255,255,.2);color:rgba(255,255,255,.6);border-radius:8px;font-family:'Press Start 2P',monospace;font-size:7px;cursor:pointer;text-align:center;line-height:2;transition:all .2s;}
+.niv-btn.actief{background:rgba(255,215,0,.15);border-color:var(--geel);color:var(--geel);}
+.start-btn{font-family:'Press Start 2P',monospace;font-size:clamp(12px,3vw,16px);padding:16px 36px;background:var(--geel);color:#000;border:none;border-radius:10px;cursor:pointer;animation:bo .6s ease-in-out infinite alternate;box-shadow:0 0 30px rgba(255,215,0,.5);}
+@keyframes bo{from{transform:translateY(0);}to{transform:translateY(-6px);}}
+#spel-scherm{background:#000011;justify-content:flex-start;overflow:hidden;}
+.hud{width:100%;background:#000033;border-bottom:3px solid var(--geel);padding:6px 12px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;flex-wrap:wrap;gap:4px;}
+.hud-naam{font-family:'Press Start 2P',monospace;font-size:clamp(6px,1.5vw,9px);color:var(--geel);}
+.hud-levens{font-size:16px;letter-spacing:2px;}
+.hud-score{font-family:'Press Start 2P',monospace;font-size:clamp(7px,1.8vw,11px);color:var(--groen);}
+.hud-tijd{font-family:'Press Start 2P',monospace;font-size:clamp(7px,1.8vw,11px);color:var(--cyaan);}
+#canvas-wrap{flex:1;display:flex;align-items:center;justify-content:center;width:100%;overflow:hidden;}
+#gc{display:block;}
+.mob-ctrl{width:100%;background:#000022;border-top:2px solid #004;padding:5px;display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:auto auto auto;gap:4px;flex-shrink:0;}
+.c-btn{background:rgba(0,51,170,.7);border:2px solid rgba(0,100,255,.5);border-radius:10px;color:#fff;font-size:22px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:11px;transition:background .1s;}
+.c-btn:active,.c-btn.act{background:rgba(0,80,200,1);transform:scale(.9);}
+.c-leeg{background:transparent;border:none;pointer-events:none;}
+#aft-ovl{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.75);}
+#aft-ovl.actief{display:flex;}
+.aft-n{font-family:'Press Start 2P',monospace;font-size:clamp(70px,20vw,120px);color:var(--geel);text-shadow:0 0 40px var(--geel);animation:zi .8s ease-out;}
+@keyframes zi{from{transform:scale(2);opacity:0;}to{transform:scale(1);opacity:1;}}
+#som-popup{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.88);}
+#som-popup.actief{display:flex;}
+.som-kaart{background:linear-gradient(135deg,#1a0050,#000080);border:4px solid var(--som);border-radius:16px;padding:22px;width:min(92vw,420px);text-align:center;box-shadow:0 0 50px rgba(123,47,255,.7);animation:pi .25s cubic-bezier(.34,1.56,.64,1);}
+@keyframes pi{from{transform:scale(.5);opacity:0;}to{transform:scale(1);opacity:1;}}
+.som-badge{display:inline-block;background:var(--som);color:#fff;font-family:'Press Start 2P',monospace;font-size:9px;padding:4px 12px;border-radius:20px;margin-bottom:12px;}
+.som-tekst{font-size:clamp(14px,3.5vw,18px);font-weight:900;color:var(--wit);margin-bottom:14px;line-height:1.55;min-height:54px;}
+.som-vraag{font-family:'Press Start 2P',monospace;font-size:clamp(20px,5vw,30px);color:var(--geel);margin-bottom:18px;text-shadow:0 0 10px var(--geel);}
+.antw-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;}
+.antw-btn{padding:16px 8px;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.2);border-radius:10px;color:#fff;font-family:'Press Start 2P',monospace;font-size:clamp(16px,4vw,22px);cursor:pointer;transition:all .15s;}
+.antw-btn:hover{background:rgba(255,255,255,.16);border-color:var(--geel);}
+.antw-btn:active{transform:scale(.94);}
+.antw-btn.goed{background:rgba(0,255,136,.25);border-color:var(--groen);color:var(--groen);}
+.antw-btn.fout{background:rgba(255,51,51,.25);border-color:var(--rood);color:var(--rood);}
+.som-tbalk{height:8px;background:rgba(255,255,255,.12);border-radius:4px;overflow:hidden;margin-top:10px;}
+.som-tvul{height:100%;background:linear-gradient(90deg,var(--groen),var(--geel),var(--rood));border-radius:4px;transition:width .1s linear;}
+#eind-scherm{background:radial-gradient(ellipse,#000044,#000011);padding:20px;gap:12px;}
+.eind-titel{font-family:'Press Start 2P',monospace;font-size:clamp(14px,4vw,22px);color:var(--geel);text-align:center;text-shadow:0 0 20px var(--geel);}
+.wkrt{background:linear-gradient(135deg,rgba(255,215,0,.15),rgba(255,140,0,.08));border:3px solid var(--geel);border-radius:14px;padding:18px;text-align:center;width:100%;max-width:460px;box-shadow:0 0 30px rgba(255,215,0,.3);}
+.wnaam{font-family:'Press Start 2P',monospace;font-size:clamp(14px,4vw,20px);color:var(--geel);margin-bottom:6px;}
+.wkrt .kr{font-size:42px;margin-bottom:8px;display:block;}
+.stbl{width:100%;max-width:460px;border-collapse:collapse;}
+.stbl th{font-family:'Press Start 2P',monospace;font-size:7px;color:var(--geel);padding:8px 4px;border-bottom:2px solid rgba(255,215,0,.3);text-align:center;}
+.stbl td{padding:8px 4px;text-align:center;font-weight:700;font-size:12px;border-bottom:1px solid rgba(255,255,255,.08);}
+.stbl .r1 td{color:var(--geel);} .stbl .r2 td{color:#C0C0C0;} .stbl .r3 td{color:#CD7F32;}
+.som-det{width:100%;max-width:460px;background:rgba(255,255,255,.04);border-radius:12px;padding:14px;}
+.som-det h3{font-family:'Press Start 2P',monospace;font-size:8px;color:var(--cyaan);margin-bottom:12px;}
+.sd-rij{display:flex;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:12px;gap:8px;}
+.sd-q{color:var(--wit);flex:1;}
+.opn-btn{font-family:'Press Start 2P',monospace;font-size:clamp(9px,2.5vw,12px);padding:14px 26px;background:var(--geel);color:#000;border:none;border-radius:10px;cursor:pointer;box-shadow:0 0 20px rgba(255,215,0,.4);}
+.dood-fl{position:fixed;inset:0;background:rgba(255,0,0,.35);z-index:999;pointer-events:none;animation:fu .5s ease-out forwards;}
+@keyframes fu{to{opacity:0;}}
+.conf{position:fixed;border-radius:2px;animation:vn 3s ease-in forwards;z-index:200;}
+@keyframes vn{0%{transform:translateY(-20px) rotate(0deg);opacity:1;}100%{transform:translateY(100vh) rotate(720deg);opacity:0;}}
+</style>
+</head>
+<body>
+
+<div class="scherm actief" id="start-scherm">
+  <div class="pac-demo">😮</div>
+  <div class="titel">REKEN<br>PAC-MAN</div>
+  <div class="sub">Eet bolletjes · Los sommen op · Overleef!</div>
+  <div class="speler-sect">
+    <div id="sp-lijst">
+      <div class="sp-rij">
+        <label>P1 🟡</label>
+        <input class="naam-inp" type="text" placeholder="Jouw naam..." maxlength="12">
+      </div>
+    </div>
+    <button class="add-btn" id="add-btn" onclick="voegToe()">➕ Nog een speler</button>
+  </div>
+  <div style="color:rgba(255,255,255,.5);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;">Moeilijkheid</div>
+  <div class="niv-btns">
+    <div class="niv-btn actief" onclick="setNiv('makkelijk',this)">😊<br>MAKKELIJK<br>+/- tot 10</div>
+    <div class="niv-btn" onclick="setNiv('normaal',this)">🤔<br>NORMAAL<br>× tot 5</div>
+    <div class="niv-btn" onclick="setNiv('moeilijk',this)">🔥<br>MOEILIJK<br>× tot 10</div>
+  </div>
+  <button class="start-btn" onclick="startSpel()">▶ START SPEL!</button>
+</div>
+
+<div class="scherm" id="spel-scherm">
+  <div class="hud">
+    <div class="hud-naam" id="hnaam">SPELER</div>
+    <div class="hud-levens" id="hlevens">😮😮😮</div>
+    <div class="hud-score" id="hscore">SCORE: 0</div>
+    <div class="hud-tijd" id="htijd">⏱ 0:00</div>
+  </div>
+  <div id="canvas-wrap"><canvas id="gc"></canvas></div>
+  <div class="mob-ctrl">
+    <div class="c-leeg"></div>
+    <button class="c-btn" id="bup">⬆️</button>
+    <div class="c-leeg"></div>
+    <button class="c-btn" id="bli">⬅️</button>
+    <div class="c-leeg"></div>
+    <button class="c-btn" id="bre">➡️</button>
+    <div class="c-leeg"></div>
+    <button class="c-btn" id="bdo">⬇️</button>
+    <div class="c-leeg"></div>
+  </div>
+</div>
+
+<div id="aft-ovl"><div class="aft-n" id="aft-n">3</div></div>
+
+<div id="som-popup">
+  <div class="som-kaart">
+    <div class="som-badge">📚 REDACTIESOM</div>
+    <div class="som-tekst" id="sv"></div>
+    <div class="som-vraag" id="sq"></div>
+    <div class="antw-grid" id="ak"></div>
+    <div class="som-tbalk"><div class="som-tvul" id="stv" style="width:100%"></div></div>
+  </div>
+</div>
+
+<div class="scherm" id="eind-scherm">
+  <div class="eind-titel" id="etitel">🎉 SPEL VOORBIJ!</div>
+  <div class="wkrt">
+    <span class="kr">👑</span>
+    <div class="wnaam" id="wnaam"></div>
+    <div style="color:rgba(255,255,255,.6);font-size:12px;margin-top:4px;" id="wsub"></div>
+  </div>
+  <table class="stbl">
+    <thead><tr><th>#</th><th>NAAM</th><th>SCORE</th><th>🟡</th><th>✅</th><th>❌</th><th>⏱</th></tr></thead>
+    <tbody id="stbody"></tbody>
+  </table>
+  <div class="som-det"><h3>📋 SOMMEN OVERZICHT</h3><div id="sdl"></div></div>
+  <button class="opn-btn" onclick="opnieuw()">🔄 OPNIEUW SPELEN</button>
+</div>
+
+<script>
+// ============================================================
+// AUDIO
+// ============================================================
+let AC=null;
+function ga(){if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();return AC;}
+function bl(f,d,t='square',v=0.12){try{let c=ga(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,c.currentTime);g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+d);o.start();o.stop(c.currentTime+d);}catch(e){}}
+function blEten(){bl(880,.05,'square',.09);}
+function blGoed(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>bl(f,.14,'sine',.18),i*70));}
+function blFout(){[280,200].forEach((f,i)=>setTimeout(()=>bl(f,.2,'sawtooth',.2),i*140));}
+function blDood(){[400,320,240,160].forEach((f,i)=>setTimeout(()=>bl(f,.14,'sawtooth',.22),i*90));}
+function blSom(){bl(700,.08,'sine',.13);setTimeout(()=>bl(1000,.08,'sine',.13),90);}
+function blWin(){[[523,0],[659,80],[784,160],[1047,240],[784,360],[1047,440],[1319,540],[1047,700],[784,800],[1047,900],[1319,1000]].forEach(([f,t])=>setTimeout(()=>bl(f,.18,'sine',.2),t));}
+function blDoodMuz(){[[500,0],[400,110],[300,240],[200,400]].forEach(([f,t])=>setTimeout(()=>bl(f,.18,'sawtooth',.22),t));}
+
+// ============================================================
+// KAART  0=pad 1=muur
+// ============================================================
+const K=[
+  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+  [1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1],
+  [1,0,1,1,0,1,1,1,0,1,1,1,0,1,1,1,0,1,1,0,1],
+  [1,0,1,1,0,1,1,1,0,1,1,1,0,1,1,1,0,1,1,0,1],
+  [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+  [1,0,1,1,0,1,0,1,1,1,1,1,1,1,0,1,0,1,1,0,1],
+  [1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],
+  [1,1,1,1,0,1,1,1,0,1,1,1,0,1,1,1,0,1,1,1,1],
+  [0,0,0,1,0,1,0,0,0,0,0,0,0,0,0,1,0,1,0,0,0],
+  [1,1,1,1,0,1,0,1,1,0,0,0,1,1,0,1,0,1,1,1,1],
+  [0,0,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0],
+  [1,1,1,1,0,1,0,1,1,1,1,1,1,1,0,1,0,1,1,1,1],
+  [0,0,0,1,0,1,0,0,0,0,0,0,0,0,0,1,0,1,0,0,0],
+  [1,1,1,1,0,1,0,1,1,1,1,1,1,1,0,1,0,1,1,1,1],
+  [1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1],
+  [1,0,1,1,0,1,1,1,0,1,1,1,0,1,1,1,0,1,1,0,1],
+  [1,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1],
+  [1,1,0,1,0,1,0,1,1,1,1,1,1,1,0,1,0,1,0,1,1],
+  [1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],
+  [1,0,1,1,1,1,1,1,0,1,1,1,0,1,1,1,1,1,1,0,1],
+  [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+];
+const RY=K.length, KL=K[0].length;
+
+// ============================================================
+// STAAT
+// ============================================================
+let canvas,ctx,TILE;
+let spelers=[],spIdx=0,resultaten=[];
+let niv='makkelijk';
+
+// Pac staat — dr/dc start op 0, beweegt NIET tot input
+const PSR=16,PSC=10;
+let pR,pC,pDr,pDc,wDr,wDc,pMond=0,pMondDir=1;
+
+// Geesten
+let geesten=[];
+const GKLEUREN=['#FF2222','#FF88FF','#00DDFF','#FFAA00'];
+// Veilige startposities (allemaal pad=0 gecontroleerd)
+const GSTART=[{r:9,c:9},{r:9,c:11},{r:12,c:9},{r:12,c:11}];
+
+// Veld
+let boll=new Set(), somV=new Set(), somD={};
+
+// Loop
+let rafId=null,fn=0;
+
+// Botsing cooldown (voorkomt meerdere hits tegelijk)
+let bCD=0;
+const BCD_MAX=90;
+
+// Som
+let somAct=false,somTmr=null,somTmrV=0;
+const SOM_T=15;
+
+// Tijd
+let spelT=0,tInt=null;
+let aftAct=false;
+
+// ============================================================
+// HELPERS
+// ============================================================
+function vrij(r,c){const wr=((r%RY)+RY)%RY,wc=((c%KL)+KL)%KL;return K[wr][wc]===0;}
+function wr(r,c){return[((r%RY)+RY)%RY,((c%KL)+KL)%KL];}
+
+// ============================================================
+// PAC-MAN  — staat stil bij start, wacht op input
+// ============================================================
+function resetPac(){
+  pR=PSR;pC=PSC;
+  pDr=0;pDc=0;    // GEEN beweging tot speler drukt
+  wDr=0;wDc=0;
+  pMond=0;pMondDir=1;
+}
+
+function beweegPac(){
+  // Richting overnemen als gewenst & vrij
+  if((wDr!==0||wDc!==0)&&vrij(pR+wDr,pC+wDc)){
+    pDr=wDr;pDc=wDc;
+  }
+  // Bewegen — alleen als richting ingesteld
+  if(pDr!==0||pDc!==0){
+    if(vrij(pR+pDr,pC+pDc)){
+      [pR,pC]=wr(pR+pDr,pC+pDc);
+    }
+    // Muur: pac blijft staan, richting bewaard voor volgende vrije cel
+  }
+  pMond+=pMondDir*12;
+  if(pMond>=38)pMondDir=-1;
+  if(pMond<=2)pMondDir=1;
+}
+
+// ============================================================
+// GEESTEN — jagen actief op pac-man
+// ============================================================
+function resetGeesten(){
+  geesten=GSTART.map((s,i)=>({
+    r:s.r,c:s.c,
+    dr:0,dc:i%2===0?1:-1,
+    kleur:GKLEUREN[i],
+    vertr:i*8  // startvertraging zodat ze niet direct samenklonteren
+  }));
+}
+
+function beweegGeesten(){
+  geesten.forEach(g=>{
+    if(g.vertr>0){g.vertr--;return;}
+    const dirs=[[-1,0],[1,0],[0,-1],[0,1]];
+    // Filter: geen 180° draaien, geen muren
+    let ok=dirs.filter(([dr,dc])=>{
+      if(dr===-g.dr&&dc===-g.dc)return false; // verbied 180°
+      const[nr,nc]=wr(g.r+dr,g.c+dc);
+      return K[nr][nc]===0;
+    });
+    // Als alle richtingen geblokkeerd (doodlopende gang) → sta 180° toe
+    if(ok.length===0){
+      ok=dirs.filter(([dr,dc])=>{const[nr,nc]=wr(g.r+dr,g.c+dc);return K[nr][nc]===0;});
+    }
+    if(ok.length===0)return;
+
+    let gekozen;
+    if(Math.random()<0.22){
+      // 22% kans: willekeurige richting (minder voorspelbaar)
+      gekozen=ok[~~(Math.random()*ok.length)];
+    }else{
+      // Kies richting die Manhattan-afstand tot pac verkleint
+      gekozen=ok.reduce((b,[dr,dc])=>{
+        const[nr,nc]=wr(g.r+dr,g.c+dc);
+        const[br,bc]=wr(g.r+b[0],g.c+b[1]);
+        const da=Math.abs(nr-pR)+Math.abs(nc-pC);
+        const db=Math.abs(br-pR)+Math.abs(bc-pC);
+        return da<db?[dr,dc]:b;
+      },ok[0]);
+    }
+    g.dr=gekozen[0];g.dc=gekozen[1];
+    [g.r,g.c]=wr(g.r+g.dr,g.c+g.dc);
+  });
+}
+
+// ============================================================
+// BOLLETJES
+// ============================================================
+function plaatsBoll(){
+  boll=new Set();somV=new Set();somD={};
+  for(let r=0;r<RY;r++)for(let c=0;c<KL;c++){
+    if(K[r][c]===0&&!(r===PSR&&c===PSC))boll.add(r+','+c);
+  }
+  const lst=Array.from(boll);
+  for(let i=0;i<8&&lst.length>0;i++){
+    const ix=~~(Math.random()*lst.length);
+    const key=lst.splice(ix,1)[0];
+    boll.delete(key);somV.add(key);somD[key]=maakSom();
+  }
+}
+
+// ============================================================
+// SOMMEN
+// ============================================================
+const VH={
+  optellen:[
+    (a,b)=>`Lisa heeft ${a} appels en koopt er ${b} bij. Hoeveel heeft ze nu?`,
+    (a,b)=>`Er rijden ${a} treinen. Er komen ${b} bij. Hoeveel treinen?`,
+    (a,b)=>`Tom spaart ${a} euro, krijgt ${b} cadeau. Hoeveel heeft hij nu?`,
+    (a,b)=>`Klas heeft ${a} leerlingen. ${b} komen erbij. Hoeveel zijn er?`,
+  ],
+  aftrekken:[
+    (a,b)=>`Er zijn ${a} koekjes. Jij eet er ${b} op. Hoeveel zijn er nog?`,
+    (a,b)=>`Bus heeft ${a} passagiers. ${b} stappen uit. Hoeveel zitten er nog?`,
+    (a,b)=>`Piet heeft ${a} kaarten, geeft ${b} weg. Hoeveel houdt hij over?`,
+    (a,b)=>`${a} vogels in de boom. ${b} vliegen weg. Hoeveel blijven er?`,
+  ],
+  vermenigvuldigen:[
+    (a,b)=>`Er zijn ${a} dozen met ${b} chocolaatjes elk. Hoeveel in totaal?`,
+    (a,b)=>`${a} fietsen met ${b} wielen elk. Hoeveel wielen zijn dat?`,
+    (a,b)=>`${a} leerlingen krijgen elk ${b} potloden. Hoeveel potloden?`,
+    (a,b)=>`${a} pakjes met ${b} kauwgompjes elk. Hoeveel in totaal?`,
+  ]
+};
+function maakSom(){
+  let bw,a,b,ant;
+  if(niv==='makkelijk'){
+    bw=Math.random()<.5?'optellen':'aftrekken';
+    if(bw==='optellen'){a=~~(Math.random()*7)+1;b=~~(Math.random()*(10-a))+1;ant=a+b;}
+    else{a=~~(Math.random()*8)+2;b=~~(Math.random()*(a-1))+1;ant=a-b;}
+  }else if(niv==='normaal'){
+    const k=Math.random();
+    if(k<.33){bw='optellen';a=~~(Math.random()*15)+1;b=~~(Math.random()*15)+1;ant=a+b;}
+    else if(k<.66){bw='aftrekken';a=~~(Math.random()*18)+2;b=~~(Math.random()*(a-1))+1;ant=a-b;}
+    else{bw='vermenigvuldigen';a=~~(Math.random()*5)+1;b=~~(Math.random()*5)+1;ant=a*b;}
+  }else{
+    const k=Math.random();
+    if(k<.33){bw='optellen';a=~~(Math.random()*40)+5;b=~~(Math.random()*40)+5;ant=a+b;}
+    else if(k<.66){bw='aftrekken';a=~~(Math.random()*50)+10;b=~~(Math.random()*30)+1;ant=a-b;}
+    else{bw='vermenigvuldigen';a=~~(Math.random()*10)+1;b=~~(Math.random()*10)+1;ant=a*b;}
+  }
+  const sym=bw==='optellen'?'+':bw==='aftrekken'?'-':'×';
+  const tpl=VH[bw];
+  const verhaal=tpl[~~(Math.random()*tpl.length)](a,b);
+  const vraag=`${a} ${sym} ${b} = ?`;
+  const fout=new Set();
+  while(fout.size<3){const d=~~(Math.random()*8)-4,f=ant+(d===0?1:d);if(f!==ant&&f>=0)fout.add(f);}
+  const opties=[ant,...fout].sort(()=>Math.random()-.5);
+  return{verhaal,vraag,ant,opties,a,b,bw};
+}
+
+// ============================================================
+// CANVAS
+// ============================================================
+function initCanvas(){
+  canvas=document.getElementById('gc');ctx=canvas.getContext('2d');
+  const wrap=document.getElementById('canvas-wrap');
+  const W=wrap.clientWidth||window.innerWidth;
+  const H=wrap.clientHeight||(window.innerHeight-170);
+  TILE=Math.max(Math.min(~~(W/KL),~~(H/RY),26),13);
+  canvas.width=KL*TILE;canvas.height=RY*TILE;
+}
+
+// ============================================================
+// GAME LOOP
+// ============================================================
+function loop(){
+  if(!document.getElementById('spel-scherm').classList.contains('actief'))return;
+  rafId=requestAnimationFrame(loop);fn++;
+  if(!somAct&&!aftAct){
+    if(fn%9===0)beweegPac();
+    if(fn%14===0)beweegGeesten();
+    eetCheck();botsingCheck();
+  }
+  teken();
+}
+
+// ============================================================
+// ETEN & BOTSING
+// ============================================================
+function eetCheck(){
+  const key=pR+','+pC;
+  if(boll.has(key)){boll.delete(key);spelers[spIdx].score+=10;spelers[spIdx].gegeten++;blEten();updateHUD();if(boll.size===0&&somV.size===0)klaar(true);}
+  if(somV.has(key)){somV.delete(key);const d=somD[key];delete somD[key];toonSom(d);}
+}
+
+function botsingCheck(){
+  if(bCD>0){bCD--;return;}
+  const hit=geesten.some(g=>g.r===pR&&g.c===pC);
+  if(!hit)return;
+  bCD=BCD_MAX;
+  spelers[spIdx].levens--;blDood();
+  const fl=document.createElement('div');fl.className='dood-fl';document.body.appendChild(fl);setTimeout(()=>fl.remove(),500);
+  updateHUD();
+  if(spelers[spIdx].levens<=0){klaar(false);}
+  else{resetPac();resetGeesten();}
+}
+
+// ============================================================
+// TEKENEN
+// ============================================================
+function teken(){
+  ctx.fillStyle='#000011';ctx.fillRect(0,0,canvas.width,canvas.height);
+  // Muren
+  for(let r=0;r<RY;r++)for(let c=0;c<KL;c++){
+    if(K[r][c]===1){
+      ctx.fillStyle='#0033AA';ctx.fillRect(c*TILE+1,r*TILE+1,TILE-2,TILE-2);
+      ctx.strokeStyle='#0066FF';ctx.lineWidth=1;ctx.strokeRect(c*TILE+2,r*TILE+2,TILE-4,TILE-4);
+    }
+  }
+  // Bolletjes
+  ctx.fillStyle='#FFD700';
+  boll.forEach(key=>{const[r,c]=key.split(',').map(Number);ctx.beginPath();ctx.arc(c*TILE+TILE/2,r*TILE+TILE/2,TILE/7,0,2*Math.PI);ctx.fill();});
+  // Som-vakjes
+  somV.forEach(key=>{
+    const[r,c]=key.split(',').map(Number);const x=c*TILE,y=r*TILE;
+    ctx.fillStyle='#5500CC';ctx.fillRect(x+2,y+2,TILE-4,TILE-4);
+    ctx.strokeStyle=fn%20<10?'#DD00FF':'#FF88FF';ctx.lineWidth=2;ctx.strokeRect(x+2,y+2,TILE-4,TILE-4);
+    ctx.fillStyle='#FFF';ctx.font=`bold ${Math.max(TILE-6,8)}px Arial`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('?',x+TILE/2,y+TILE/2);
+  });
+  // Geesten
+  geesten.forEach(g=>tekenGeest(g.c*TILE+TILE/2,g.r*TILE+TILE/2,TILE/2-1,g.kleur));
+  // Pac-man
+  tekenPac(pC*TILE+TILE/2,pR*TILE+TILE/2,TILE/2-2);
+  // Cooldown shield
+  if(bCD>BCD_MAX-35){ctx.save();ctx.globalAlpha=.45;ctx.fillStyle='#FFF';ctx.beginPath();ctx.arc(pC*TILE+TILE/2,pR*TILE+TILE/2,TILE/2+3,0,2*Math.PI);ctx.fill();ctx.restore();}
+}
+
+function tekenPac(x,y,r){
+  let h=0;
+  if(pDc===1)h=0;else if(pDc===-1)h=Math.PI;else if(pDr===-1)h=-Math.PI/2;else if(pDr===1)h=Math.PI/2;
+  const mh=(pMond/180)*Math.PI*.35;
+  ctx.beginPath();ctx.moveTo(x,y);ctx.arc(x,y,r,h+mh,h+2*Math.PI-mh);ctx.closePath();ctx.fillStyle='#FFD700';ctx.fill();
+  const ox=x+Math.cos(h-Math.PI/4)*r*.45,oy=y+Math.sin(h-Math.PI/4)*r*.45;
+  ctx.beginPath();ctx.arc(ox,oy,r*.12,0,2*Math.PI);ctx.fillStyle='#000011';ctx.fill();
+}
+
+function tekenGeest(x,y,r,kleur){
+  ctx.fillStyle=kleur;
+  ctx.beginPath();ctx.arc(x,y-r*.1,r,Math.PI,0);ctx.lineTo(x+r,y+r*.75);
+  const bw=r*2/3;
+  for(let i=3;i>=0;i--){ctx.lineTo(x-r+bw*i,y+r*.75-(i%2===0?0:r*.35));}
+  ctx.lineTo(x-r,y+r*.75);ctx.closePath();ctx.fill();
+  [-0.32,0.32].forEach(dx=>{
+    ctx.beginPath();ctx.arc(x+dx*r,y-r*.15,r*.24,0,2*Math.PI);ctx.fillStyle='#FFF';ctx.fill();
+    ctx.beginPath();ctx.arc(x+dx*r+r*.07,y-r*.1,r*.11,0,2*Math.PI);ctx.fillStyle='#000080';ctx.fill();
+  });
+}
+
+// ============================================================
+// HUD
+// ============================================================
+function updateHUD(){
+  const s=spelers[spIdx];
+  document.getElementById('hnaam').textContent='👤 '+s.naam;
+  document.getElementById('hlevens').textContent='😮'.repeat(Math.max(s.levens,0))+'💀'.repeat(Math.max(0,3-s.levens));
+  document.getElementById('hscore').textContent='SCORE: '+s.score;
+  const m=String(~~(spelT/60)).padStart(2,'0'),sc=String(spelT%60).padStart(2,'0');
+  document.getElementById('htijd').textContent='⏱ '+m+':'+sc;
+}
+
+// ============================================================
+// SOM POPUP
+// ============================================================
+function toonSom(d){
+  somAct=true;blSom();
+  document.getElementById('sv').textContent=d.verhaal;
+  document.getElementById('sq').textContent=d.vraag;
+  const ak=document.getElementById('ak');ak.innerHTML='';
+  d.opties.forEach(opt=>{
+    const b=document.createElement('button');b.className='antw-btn';b.textContent=opt;
+    b.addEventListener('click',()=>checkSom(opt,b,d));ak.appendChild(b);
+  });
+  document.getElementById('stv').style.width='100%';
+  document.getElementById('som-popup').classList.add('actief');
+  somTmrV=SOM_T;if(somTmr)clearInterval(somTmr);
+  somTmr=setInterval(()=>{somTmrV--;document.getElementById('stv').style.width=(somTmrV/SOM_T*100)+'%';if(somTmrV<=0){clearInterval(somTmr);somVerlopen(d);}},1000);
+}
+
+function checkSom(gekozen,btn,d){
+  clearInterval(somTmr);document.querySelectorAll('.antw-btn').forEach(b=>b.onclick=null);
+  const s=spelers[spIdx];
+  if(gekozen===d.ant){btn.classList.add('goed');blGoed();s.score+=50;s.sommen.goed.push({...d,gekozen});setTimeout(sluitSom,900);}
+  else{btn.classList.add('fout');blFout();document.querySelectorAll('.antw-btn').forEach(b=>{if(Number(b.textContent)===d.ant)b.classList.add('goed');});s.sommen.fout.push({...d,gekozen});setTimeout(sluitSom,1800);}
+  updateHUD();
+}
+
+function somVerlopen(d){
+  spelers[spIdx].sommen.fout.push({...d,gekozen:'(te laat)'});
+  document.getElementById('sv').textContent='⏰ Tijd om! Antwoord: '+d.ant;blFout();setTimeout(sluitSom,1500);
+}
+
+function sluitSom(){
+  somAct=false;document.getElementById('som-popup').classList.remove('actief');
+  if(boll.size===0&&somV.size===0)klaar(true);
+}
+
+// ============================================================
+// AFTELLEN
+// ============================================================
+function aftellen(cb){
+  aftAct=true;const ovl=document.getElementById('aft-ovl'),gn=document.getElementById('aft-n');
+  ovl.classList.add('actief');let n=3;gn.textContent=n;gn.style.color='';
+  bl(660,.15,'sine',.2);
+  const iv=setInterval(()=>{
+    n--;
+    if(n>0){gn.textContent=n;gn.style.animation='none';gn.offsetHeight;gn.style.animation='';bl(660,.15,'sine',.2);}
+    else{gn.textContent='GO!';gn.style.color='#00FF88';gn.style.animation='none';gn.offsetHeight;gn.style.animation='';bl(880,.25,'sine',.3);clearInterval(iv);
+      setTimeout(()=>{ovl.classList.remove('actief');aftAct=false;cb();},800);}
+  },900);
+}
+
+// ============================================================
+// START / RONDE / KLAAR
+// ============================================================
+function startSpel(){
+  const inp=document.querySelectorAll('.naam-inp');
+  spelers=[];inp.forEach((el,i)=>spelers.push({naam:el.value.trim()||'Speler '+(i+1),score:0,gegeten:0,sommen:{goed:[],fout:[]},levens:3,tijd:0}));
+  resultaten=[];spIdx=0;startRonde(0);
+}
+
+function startRonde(idx){
+  spIdx=idx;
+  document.getElementById('start-scherm').classList.remove('actief');
+  document.getElementById('eind-scherm').classList.remove('actief');
+  document.getElementById('spel-scherm').classList.add('actief');
+  initCanvas();resetPac();resetGeesten();plaatsBoll();
+  spelT=0;somAct=false;fn=0;bCD=0;
+  if(tInt)clearInterval(tInt);
+  tInt=setInterval(()=>{if(!somAct&&!aftAct){spelT++;updateHUD();}},1000);
+  if(rafId)cancelAnimationFrame(rafId);
+  updateHUD();teken();
+  aftellen(()=>loop());
+}
+
+function klaar(gewon){
+  clearInterval(tInt);clearInterval(somTmr);cancelAnimationFrame(rafId);rafId=null;
+  document.getElementById('som-popup').classList.remove('actief');
+  document.getElementById('aft-ovl').classList.remove('actief');
+  const s=spelers[spIdx];s.tijd=spelT;s.gewon=gewon;resultaten.push({...s});
+  if(spIdx+1<spelers.length){setTimeout(()=>tussenscherm(spIdx,gewon,()=>startRonde(spIdx+1)),600);}
+  else{setTimeout(()=>eindscherm(gewon),800);}
+}
+
+function tussenscherm(idx,gewon,cb){
+  const s=spelers[idx],el=document.createElement('div');
+  el.style.cssText='position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;';
+  el.innerHTML=`<div style="font-size:52px">${gewon?'🎉':'💀'}</div><div style="font-family:'Press Start 2P',monospace;font-size:clamp(12px,3vw,18px);color:${gewon?'#FFD700':'#FF3333'}">${s.naam} klaar!</div><div style="font-family:'Press Start 2P',monospace;font-size:11px;color:#00FF88">Score: ${s.score}</div><div style="font-family:'Press Start 2P',monospace;font-size:9px;color:rgba(255,255,255,.6)">✅ ${s.sommen.goed.length} goed &nbsp; ❌ ${s.sommen.fout.length} fout</div><div style="font-family:'Press Start 2P',monospace;font-size:8px;color:rgba(255,255,255,.3);margin-top:8px">Volgende speler...</div>`;
+  document.body.appendChild(el);setTimeout(()=>{el.remove();cb();},3000);
+}
+
+function eindscherm(gewon){
+  document.getElementById('spel-scherm').classList.remove('actief');
+  document.getElementById('eind-scherm').classList.add('actief');
+  const gs=[...resultaten].sort((a,b)=>b.score-a.score);
+  blWin();confetti();
+  const w=gs[0];
+  document.getElementById('etitel').textContent=resultaten.length>1?'🏆 EINDSTAND!':(gewon?'🎉 GEWONNEN!':'💀 GAME OVER');
+  document.getElementById('wnaam').textContent=w.naam;
+  document.getElementById('wsub').textContent=`Score: ${w.score} · ✅ ${w.sommen.goed.length} goed · ❌ ${w.sommen.fout.length} fout`;
+  const tb=document.getElementById('stbody');tb.innerHTML='';
+  gs.forEach((s,i)=>{
+    const m=String(~~(s.tijd/60)).padStart(2,'0'),sc=String(s.tijd%60).padStart(2,'0');
+    const tr=document.createElement('tr');tr.className=['r1','r2','r3'][i]||'';
+    tr.innerHTML=`<td>${['🥇','🥈','🥉'][i]||i+1}</td><td>${s.naam}</td><td><b>${s.score}</b></td><td>🟡${s.gegeten}</td><td style="color:#00FF88">✅${s.sommen.goed.length}</td><td style="color:#FF3333">❌${s.sommen.fout.length}</td><td>${m}:${sc}</td>`;
+    tb.appendChild(tr);
+  });
+  const dl=document.getElementById('sdl');dl.innerHTML='';
+  if(w.sommen.goed.length+w.sommen.fout.length===0){dl.innerHTML='<div style="color:rgba(255,255,255,.4);font-size:12px">Geen sommen gemaakt.</div>';}
+  w.sommen.goed.forEach(s=>{const r=document.createElement('div');r.className='sd-rij';r.innerHTML=`<span class="sd-q">${s.vraag}</span><span style="color:#00FF88">✅ ${s.ant}</span>`;dl.appendChild(r);});
+  w.sommen.fout.forEach(s=>{const r=document.createElement('div');r.className='sd-rij';r.innerHTML=`<span class="sd-q">${s.vraag}</span><span style="color:#FF6666">❌ Jij: ${s.gekozen} | Goed: ${s.ant}</span>`;dl.appendChild(r);});
+}
+
+// ============================================================
+// INPUT
+// ============================================================
+document.addEventListener('keydown',e=>{
+  if(somAct||aftAct)return;
+  const m={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1],w:[-1,0],s:[1,0],a:[0,-1],d:[0,1]};
+  if(m[e.key]){e.preventDefault();[wDr,wDc]=m[e.key];}
+});
+
+// Mobiele knoppen
+[['bup',[-1,0]],['bdo',[1,0]],['bli',[0,-1]],['bre',[0,1]]].forEach(([id,[dr,dc]])=>{
+  const el=document.getElementById(id);if(!el)return;
+  el.addEventListener('touchstart',e=>{e.preventDefault();if(!somAct&&!aftAct){wDr=dr;wDc=dc;}el.classList.add('act');},{passive:false});
+  el.addEventListener('touchend',()=>el.classList.remove('act'));
+  el.addEventListener('click',()=>{if(!somAct&&!aftAct){wDr=dr;wDc=dc;}});
+});
+
+// ============================================================
+// UI
+// ============================================================
+function setNiv(n,el){niv=n;document.querySelectorAll('.niv-btn').forEach(b=>b.classList.remove('actief'));el.classList.add('actief');}
+let nSp=1;
+function voegToe(){
+  if(nSp>=4)return;nSp++;const ic=['🟡','🔴','🟢','🔵'];
+  const r=document.createElement('div');r.className='sp-rij';
+  r.innerHTML=`<label>P${nSp} ${ic[nSp-1]}</label><input class="naam-inp" type="text" placeholder="Naam..." maxlength="12"><button onclick="this.parentElement.remove();nSp--;" style="background:rgba(255,0,0,.2);border:none;color:#f66;cursor:pointer;padding:6px 10px;border-radius:6px;font-size:16px;">✕</button>`;
+  document.getElementById('sp-lijst').appendChild(r);
+  if(nSp>=4)document.getElementById('add-btn').style.display='none';
+}
+function opnieuw(){
+  nSp=1;resultaten=[];spelers=[];
+  document.getElementById('eind-scherm').classList.remove('actief');
+  document.getElementById('start-scherm').classList.add('actief');
+  document.getElementById('sp-lijst').innerHTML='<div class="sp-rij"><label>P1 🟡</label><input class="naam-inp" type="text" placeholder="Jouw naam..." maxlength="12"></div>';
+  document.getElementById('add-btn').style.display='block';
+}
+function confetti(){
+  const kl=['#FFD700','#FF69B4','#00FF88','#00FFFF','#FF6600','#FFF','#FF3333'];
+  for(let i=0;i<70;i++)setTimeout(()=>{const d=document.createElement('div');d.className='conf';d.style.left=Math.random()*100+'vw';d.style.top='-10px';d.style.background=kl[~~(Math.random()*kl.length)];d.style.width=(Math.random()*14+6)+'px';d.style.height=(Math.random()*14+6)+'px';d.style.animationDuration=(Math.random()*2+2)+'s';d.style.animationDelay=(Math.random()*.4)+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),4000);},i*35);
+}
+window.addEventListener('resize',()=>{if(document.getElementById('spel-scherm').classList.contains('actief'))initCanvas();});
+</script>
+</body>
+</html>
